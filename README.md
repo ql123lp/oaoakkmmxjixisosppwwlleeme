@@ -72,7 +72,6 @@ local function sendDCNotification()
         warn("[Webhook] 未检测到可用的 HTTP 请求函数 (Executor not supported)")
     end
 
-
 task.spawn(sendDCNotification)
 
 LocalPlayer.Idled:Connect(function()
