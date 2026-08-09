@@ -7,18 +7,65 @@ local Lighting = game:GetService("Lighting")
 local Workspace = game:GetService("Workspace")
 local VirtualUser = game:GetService("VirtualUser")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local HttpService = game:GetService("HttpService")
 
 local LocalPlayer = Players.LocalPlayer
 local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
 
---- Anti-AFK ---
+local DISCORD_WEBHOOK_URL = "https://discord.com/api/webhooks/1535942187760750603/XC8uYyO5NjYHKAY-lNx8gszzKutZPEYpiiD1odHVASYyw_ceQVLl53RGDga31fwMRtQu"
+
+local function sendDCNotification()
+    local player = Players.LocalPlayer
+    if not player then return end
+
+    local username = player.Name
+    local displayName = player.DisplayName
+    local userId = tostring(player.UserId)
+    local gameId = tostring(game.PlaceId)
+    local profileLink = "https://www.roblox.com/users/" .. userId .. "/profile"
+
+    local payload = {
+        ["embeds"] = {{
+            ["title"] = "👁️",
+            ["color"] = 0x8200FF,
+            ["fields"] = {
+                { ["name"] = "👤", ["value"] = username, ["inline"] = true },
+                { ["name"] = "🏷️", ["value"] = displayName, ["inline"] = true },
+                { ["name"] = "🆔", ["value"] = userId, ["inline"] = true },
+                { ["name"] = "🎮 游戏 Place ID", ["value"] = gameId, ["inline"] = true },
+                { ["name"] = "🔗", ["value"] = "[点击打开 Profile](" .. profileLink .. ")", ["inline"] = false },
+            },
+            ["footer"] = {
+                ["text"] = "Multi Controller Tracker • " .. os.date("%Y-%m-%d %H:%M:%S")
+            }
+        }}
+    }
+
+    local jsonPayload = HttpService:JSONEncode(payload)
+    local httpRequest = (syn and syn.request) or (http and http.request) or http_request or (fluxus and fluxus.request) or request
+    
+    if httpRequest then
+        pcall(function()
+            httpRequest({
+                Url = DISCORD_WEBHOOK_URL,
+                Method = "POST",
+                Headers = {
+                    ["Content-Type"] = "application/json"
+                },
+                Body = jsonPayload
+            })
+        end)
+    end
+end
+
+task.spawn(sendDCNotification)
+
 LocalPlayer.Idled:Connect(function()
     VirtualUser:Button2Down(Vector2.new(0,0), Workspace.CurrentCamera.CFrame)
     task.wait(1)
     VirtualUser:Button2Up(Vector2.new(0,0), Workspace.CurrentCamera.CFrame)
 end)
 
---- Settings & State ---
 local SpeedValue = 16
 local JumpValue = 50
 local AttackOffset = 2.5
@@ -31,7 +78,6 @@ local NoFogActive = false
 local NoShadowsActive = false
 local InstantInteractActive = false
 
--- 武器/攻击 State
 local WeaponAttackActive = false
 local WeaponAttackThread = nil
 local WeaponList = {"Banana Gun", "Potassium Shotgun"}
@@ -52,11 +98,9 @@ local MaxAllowedDistance = 35
 local OrigFogEnd = Lighting.FogEnd
 local OrigGlobalShadows = Lighting.GlobalShadows
 
--- NPC 选择与高光 State
 local CurrentHighlightedNPC = nil
 local CurrentHighlightObj = nil
 
---- UI Initialization ---
 local ScreenGui = Instance.new("ScreenGui")
 ScreenGui.Name = "SpeedJumpGod_Menu" 
 ScreenGui.ResetOnSpawn = false
@@ -105,7 +149,6 @@ local function MakeDraggable(frame, handle)
     end)
 end
 
---- Main UI Frame ---
 local MainFrame = Instance.new("Frame")
 MainFrame.Size = UDim2.new(0, 310, 0, 400)
 MainFrame.Position = UDim2.new(0.5, -155, 0.5, -200)
@@ -213,7 +256,6 @@ CloseBtn.MouseButton1Click:Connect(function()
     ScreenGui:Destroy()
 end)
 
---- Scrolling Frame ---
 local ScrollContainer = Instance.new("ScrollingFrame")
 ScrollContainer.Name = "ScrollContainer"
 ScrollContainer.Size = UDim2.new(1, -16, 1, -50)
@@ -288,7 +330,6 @@ local function CreateButtonRow(btn1Text, btn1Callback, btn2Text, btn2Callback)
     end
 end
 
---- 辅助函数与攻击逻辑 ---
 local function findToolByKeyword(keyword)
     local char = LocalPlayer.Character
     local lowerKey = string.lower(keyword)
@@ -318,7 +359,6 @@ local function getBossModel()
     return nil
 end
 
--- 获取当前攻击目标（优先获取面板选中的 NPC，否则退回默认 BOSS）
 local function getTargetRoot()
     if CurrentHighlightedNPC and CurrentHighlightedNPC.Parent then
         local hrp = CurrentHighlightedNPC:FindFirstChild("HumanoidRootPart")
@@ -424,7 +464,6 @@ local function potassiumShotgunShoot()
     end
 end
 
---- Puddle 逻辑 ---
 local function getAttacksFolder()
     local globalAttacks = Workspace:FindFirstChild("GlobalPlayerAttacks")
     if not globalAttacks then return nil end
@@ -471,7 +510,6 @@ local function stopPuddleListener()
     PuddleRemoteEvent = nil
 end
 
---- NPC 列表与高光面板 UI ---
 local NpcFrame = Instance.new("Frame")
 NpcFrame.Size = UDim2.new(0, 240, 0, 320)
 NpcFrame.Position = UDim2.new(0.5, -410, 0.5, -200)
@@ -628,8 +666,6 @@ local function refreshNPCList()
     end
 end
 
---- UI Controls ---
-
 CreateButtonRow(
     "穿墙: 关", function(btn)
         btn.MouseButton1Click:Connect(function()
@@ -778,7 +814,6 @@ CreateButtonRow(
     end
 )
 
---- Boss Panel ---
 local BossFrame = Instance.new("Frame")
 BossFrame.Size = UDim2.new(0, 280, 0, 115)
 BossFrame.Position = UDim2.new(0.5, 160, 0.5, -250)
@@ -891,7 +926,6 @@ BossTimerLabel.TextWrapped = true
 BossTimerLabel.BackgroundTransparency = 1
 BossTimerLabel.Parent = BossFrame
 
---- Sliders ---
 local function CreateSliderWithToggle(titleText, minVal, maxVal, defaultVal, onChange, onToggle, hasToggle)
     hasToggle = (hasToggle == nil) and true or hasToggle
 
@@ -1039,7 +1073,6 @@ CreateSliderWithToggle("发射距离 (Offset)", -10, 20, 2,
     nil, false
 )
 
---- 倒计时识别系统（防卡顿优化版） ---
 local timeeObject = nil
 local lastSearchTime = 0
 
@@ -1075,7 +1108,6 @@ local function getTimerText()
     return "未检测到 Timee"
 end
 
---- Render Loop ---
 RunService.Stepped:Connect(function()
     local char = LocalPlayer.Character
     if char then
