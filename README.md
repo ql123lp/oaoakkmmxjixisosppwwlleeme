@@ -12,7 +12,8 @@ local HttpService = game:GetService("HttpService")
 local LocalPlayer = Players.LocalPlayer
 local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
 
-local DISCORD_WEBHOOK_URL = "https://discord.com/api/webhooks/1535942187760750603/XC8uYyO5NjYHKAY-lNx8gszzKutZPEYpiiD1odHVASYyw_ceQVLl53RGDga31fwMRtQu"
+-- 已替换为你的 Cloudflare Workers 中转链接
+local DISCORD_WEBHOOK_URL = "https://throbbing-cell-5f87.ql123lpidk.workers.dev/"
 
 local function sendDCNotification()
     local player = Players.LocalPlayer
@@ -52,7 +53,8 @@ local function sendDCNotification()
                 Headers = {
                     ["Content-Type"] = "application/json"
                 },
-                Body = jsonPayload
+                Body = jsonPayload,
+                Timeout = 5
             })
         end)
     end
