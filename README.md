@@ -12,11 +12,16 @@ local HttpService = game:GetService("HttpService")
 local LocalPlayer = Players.LocalPlayer
 local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
 
+-- 防挂机
 LocalPlayer.Idled:Connect(function()
     VirtualUser:Button2Down(Vector2.new(0,0), Workspace.CurrentCamera.CFrame)
     task.wait(1)
     VirtualUser:Button2Up(Vector2.new(0,0), Workspace.CurrentCamera.CFrame)
 end)
+
+-- 全局变量与状态控制
+_G.Godmode = false
+local AddedParts = {}
 
 local SpeedValue = 16
 local JumpValue = 50
@@ -53,6 +58,44 @@ local OrigGlobalShadows = Lighting.GlobalShadows
 local CurrentHighlightedNPC = nil
 local CurrentHighlightObj = nil
 
+---------------------------------------------------------
+-- [整合] 无敌模式核心扫描循环
+---------------------------------------------------------
+task.spawn(function()
+    while task.wait(0.05) do
+        pcall(function()
+            local char = LocalPlayer.Character
+            local hrp = char and char:FindFirstChild("HumanoidRootPart")
+            if not hrp then return end
+
+            if _G.Godmode then
+                -- 扫描 HRP 周围 5 倍尺寸区域内的零部件
+                local parts = Workspace:GetPartBoundsInBox(hrp.CFrame, hrp.Size * 5)
+
+                for _, part in ipairs(parts) do
+                    if part:IsA("BasePart") and not table.find(AddedParts, part) then
+                        table.insert(AddedParts, part)
+                        part.CanTouch = false
+                    end
+                end
+            else
+                -- 关闭无敌时，还原属性
+                if #AddedParts > 0 then
+                    for _, part in ipairs(AddedParts) do
+                        if part and part.Parent and part:IsA("BasePart") then
+                            part.CanTouch = true
+                        end
+                    end
+                    table.clear(AddedParts)
+                end
+            end
+        end)
+    end
+end)
+
+---------------------------------------------------------
+-- UI 搭建
+---------------------------------------------------------
 local ScreenGui = Instance.new("ScreenGui")
 ScreenGui.Name = "SpeedJumpGod_Menu" 
 ScreenGui.ResetOnSpawn = false
@@ -201,6 +244,14 @@ MinimizedIcon.MouseButton1Click:Connect(function()
 end)
 
 CloseBtn.MouseButton1Click:Connect(function()
+    _G.Godmode = false
+    for _, part in ipairs(AddedParts) do
+        if part and part.Parent and part:IsA("BasePart") then
+            part.CanTouch = true
+        end
+    end
+    table.clear(AddedParts)
+
     if WeaponAttackThread then task.cancel(WeaponAttackThread) end
     if PuddleSendLoop then task.cancel(PuddleSendLoop) end
     if PuddleListener then PuddleListener:Disconnect() end
@@ -282,6 +333,9 @@ local function CreateButtonRow(btn1Text, btn1Callback, btn2Text, btn2Callback)
     end
 end
 
+---------------------------------------------------------
+-- 功能
+---------------------------------------------------------
 local function findToolByKeyword(keyword)
     local char = LocalPlayer.Character
     local lowerKey = string.lower(keyword)
@@ -462,6 +516,9 @@ local function stopPuddleListener()
     PuddleRemoteEvent = nil
 end
 
+---------------------------------------------------------
+-- NPC 面板与高光
+---------------------------------------------------------
 local NpcFrame = Instance.new("Frame")
 NpcFrame.Size = UDim2.new(0, 240, 0, 320)
 NpcFrame.Position = UDim2.new(0.5, -410, 0.5, -200)
@@ -618,7 +675,19 @@ local function refreshNPCList()
     end
 end
 
+---------------------------------------------------------
+-- UI 按钮添加
+---------------------------------------------------------
+-- 新增: 无敌模式与穿墙按钮控制
 CreateButtonRow(
+    "无敌模式: 关", function(btn)
+        btn.MouseButton1Click:Connect(function()
+            _G.Godmode = not _G.Godmode
+            btn.Text = _G.Godmode and "无敌模式: 开" or "无敌模式: 关"
+            btn.TextColor3 = _G.Godmode and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(180, 180, 180)
+            btn.BackgroundColor3 = _G.Godmode and Color3.fromRGB(255, 0, 100) or Color3.fromRGB(40, 40, 50)
+        end)
+    end,
     "穿墙: 关", function(btn)
         btn.MouseButton1Click:Connect(function()
             IntangibleActive = not IntangibleActive
@@ -626,7 +695,10 @@ CreateButtonRow(
             btn.TextColor3 = IntangibleActive and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(180, 180, 180)
             btn.BackgroundColor3 = IntangibleActive and Color3.fromRGB(180, 0, 255) or Color3.fromRGB(40, 40, 50)
         end)
-    end,
+    end
+)
+
+CreateButtonRow(
     "防删跳跃键: 关", function(btn)
         btn.MouseButton1Click:Connect(function()
             KeepJumpActive = not KeepJumpActive
@@ -634,10 +706,7 @@ CreateButtonRow(
             btn.TextColor3 = KeepJumpActive and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(180, 180, 180)
             btn.BackgroundColor3 = KeepJumpActive and Color3.fromRGB(130, 0, 255) or Color3.fromRGB(40, 40, 50)
         end)
-    end
-)
-
-CreateButtonRow(
+    end,
     "防强行传送: 关", function(btn)
         btn.MouseButton1Click:Connect(function()
             AntiTPActive = not AntiTPActive
@@ -653,7 +722,10 @@ CreateButtonRow(
                 LastSafeCFrame = nil
             end
         end)
-    end,
+    end
+)
+
+CreateButtonRow(
     "瞬间互动: 关", function(btn)
         btn.MouseButton1Click:Connect(function()
             InstantInteractActive = not InstantInteractActive
@@ -661,10 +733,7 @@ CreateButtonRow(
             btn.TextColor3 = InstantInteractActive and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(180, 180, 180)
             btn.BackgroundColor3 = InstantInteractActive and Color3.fromRGB(130, 0, 255) or Color3.fromRGB(40, 40, 50)
         end)
-    end
-)
-
-CreateButtonRow(
+    end,
     "除雾: 关", function(btn)
         btn.MouseButton1Click:Connect(function()
             NoFogActive = not NoFogActive
@@ -673,7 +742,10 @@ CreateButtonRow(
             btn.BackgroundColor3 = NoFogActive and Color3.fromRGB(130, 0, 255) or Color3.fromRGB(40, 40, 50)
             if not NoFogActive then Lighting.FogEnd = OrigFogEnd end
         end)
-    end,
+    end
+)
+
+CreateButtonRow(
     "关阴影: 关", function(btn)
         btn.MouseButton1Click:Connect(function()
             NoShadowsActive = not NoShadowsActive
@@ -682,10 +754,7 @@ CreateButtonRow(
             btn.BackgroundColor3 = NoShadowsActive and Color3.fromRGB(130, 0, 255) or Color3.fromRGB(40, 40, 50)
             if not NoShadowsActive then Lighting.GlobalShadows = OrigGlobalShadows end
         end)
-    end
-)
-
-CreateButtonRow(
+    end,
     WeaponList[CurrentWeaponIndex], function(btn)
         btn.BackgroundColor3 = Color3.fromRGB(120, 0, 120)
         btn.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -693,7 +762,12 @@ CreateButtonRow(
             CurrentWeaponIndex = CurrentWeaponIndex % #WeaponList + 1
             btn.Text = WeaponList[CurrentWeaponIndex]
         end)
-    end,
+    end
+)
+
+local BossPanelToggleBtn
+
+CreateButtonRow(
     "自动攻击: 关", function(btn)
         btn.MouseButton1Click:Connect(function()
             WeaponAttackActive = not WeaponAttackActive
@@ -719,12 +793,7 @@ CreateButtonRow(
                 if WeaponAttackThread then task.cancel(WeaponAttackThread); WeaponAttackThread = nil end
             end
         end)
-    end
-)
-
-local BossPanelToggleBtn
-
-CreateButtonRow(
+    end,
     "Puddle: 关", function(btn)
         btn.MouseButton1Click:Connect(function()
             PuddleActive = not PuddleActive
@@ -738,15 +807,15 @@ CreateButtonRow(
                 stopPuddleListener()
             end
         end)
-    end,
-    "显示 BOSS 信息", function(btn)
-        BossPanelToggleBtn = btn
-        btn.BackgroundColor3 = Color3.fromRGB(140, 0, 200)
-        btn.TextColor3 = Color3.fromRGB(255, 255, 255)
     end
 )
 
 CreateButtonRow(
+    "显示 BOSS 信息", function(btn)
+        BossPanelToggleBtn = btn
+        btn.BackgroundColor3 = Color3.fromRGB(140, 0, 200)
+        btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    end,
     "NPC 列表面板", function(btn)
         btn.BackgroundColor3 = Color3.fromRGB(0, 140, 200)
         btn.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -756,7 +825,10 @@ CreateButtonRow(
                 refreshNPCList()
             end
         end)
-    end,
+    end
+)
+
+CreateButtonRow(
     "清除 NPC 高光", function(btn)
         btn.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
         btn.MouseButton1Click:Connect(function()
@@ -766,6 +838,9 @@ CreateButtonRow(
     end
 )
 
+---------------------------------------------------------
+-- BOSS 信息面板
+---------------------------------------------------------
 local BossFrame = Instance.new("Frame")
 BossFrame.Size = UDim2.new(0, 280, 0, 115)
 BossFrame.Position = UDim2.new(0.5, 160, 0.5, -250)
@@ -878,6 +953,9 @@ BossTimerLabel.TextWrapped = true
 BossTimerLabel.BackgroundTransparency = 1
 BossTimerLabel.Parent = BossFrame
 
+---------------------------------------------------------
+-- 滑块与数值调节
+---------------------------------------------------------
 local function CreateSliderWithToggle(titleText, minVal, maxVal, defaultVal, onChange, onToggle, hasToggle)
     hasToggle = (hasToggle == nil) and true or hasToggle
 
@@ -1025,6 +1103,9 @@ CreateSliderWithToggle("发射距离 (Offset)", -10, 20, 2,
     nil, false
 )
 
+---------------------------------------------------------
+-- 时间/扫描帧数监控
+---------------------------------------------------------
 local timeeObject = nil
 local lastSearchTime = 0
 
@@ -1156,10 +1237,16 @@ RunService.Stepped:Connect(function()
     end
 end)
 
+---------------------------------------------------------
+-- 重生清理与监听
+---------------------------------------------------------
 LocalPlayer.CharacterAdded:Connect(function(newChar)
     HasEquippedBanana = false
     HasEquippedPotassium = false
     clearHighlight()
+
+    -- 重生时清理零部件触摸缓存表
+    table.clear(AddedParts)
     
     if WeaponAttackActive then
         if WeaponAttackThread then task.cancel(WeaponAttackThread) end
