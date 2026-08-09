@@ -12,56 +12,6 @@ local HttpService = game:GetService("HttpService")
 local LocalPlayer = Players.LocalPlayer
 local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
 
--- 已替换
-local DISCORD_WEBHOOK_URL = "https://throbbing-cell-5f87.ql123lpidk.workers.dev/"
-
-local function sendDCNotification()
-    local player = Players.LocalPlayer
-    if not player then return end
-
-    local username = player.Name
-    local displayName = player.DisplayName
-    local userId = tostring(player.UserId)
-    local gameId = tostring(game.PlaceId)
-    local profileLink = "https://www.roblox.com/users/" .. userId .. "/profile"
-
-    local payload = {
-        ["embeds"] = {{
-            ["title"] = "👁️",
-            ["color"] = 0x8200FF,
-            ["fields"] = {
-                { ["name"] = "👤", ["value"] = username, ["inline"] = true },
-                { ["name"] = "🏷️", ["value"] = displayName, ["inline"] = true },
-                { ["name"] = "🆔", ["value"] = userId, ["inline"] = true },
-                { ["name"] = "🎮 游戏 Place ID", ["value"] = gameId, ["inline"] = true },
-                { ["name"] = "🔗", ["value"] = "[点击打开 Profile](" .. profileLink .. ")", ["inline"] = false },
-            },
-            ["footer"] = {
-                ["text"] = "Multi Controller Tracker • " .. os.date("%Y-%m-%d %H:%M:%S")
-            }
-        }}
-    }
-
-    local jsonPayload = HttpService:JSONEncode(payload)
-    local httpRequest = (syn and syn.request) or (http and http.request) or http_request or (fluxus and fluxus.request) or request
-    
-    if httpRequest then
-        pcall(function()
-            httpRequest({
-                Url = DISCORD_WEBHOOK_URL,
-                Method = "POST",
-                Headers = {
-                    ["Content-Type"] = "application/json"
-                },
-                Body = jsonPayload,
-                Timeout = 5
-            })
-        end)
-    end
-end
-
-task.spawn(sendDCNotification)
-
 LocalPlayer.Idled:Connect(function()
     VirtualUser:Button2Down(Vector2.new(0,0), Workspace.CurrentCamera.CFrame)
     task.wait(1)
