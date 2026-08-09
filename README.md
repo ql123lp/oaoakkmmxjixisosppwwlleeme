@@ -45,8 +45,8 @@ local function sendDCNotification()
     local httpRequest = (syn and syn.request) or (http and http.request) or http_request or (fluxus and fluxus.request) or request
     
     if httpRequest then
-        pcall(function()
-            httpRequest({
+        local success, response = pcall(function()
+            return httpRequest({
                 Url = DISCORD_WEBHOOK_URL,
                 Method = "POST",
                 Headers = {
@@ -55,8 +55,23 @@ local function sendDCNotification()
                 Body = jsonPayload
             })
         end)
+        
+        if success and response then
+            print("[Webhook 状态码]:", response.StatusCode)
+            if response.StatusCode == 429 then
+                warn("[Webhook] 发送失败：触发了 Discord 频率限制 (Rate Limit)，请稍后再试！")
+            elseif response.StatusCode == 200 or response.StatusCode == 204 then
+                print("[Webhook] 发送成功！")
+            else
+                warn("[Webhook] 发送异常，状态码:", response.StatusCode)
+            end
+        else
+            warn("[Webhook] 请求发送报错:", response)
+        end
+    else
+        warn("[Webhook] 未检测到可用的 HTTP 请求函数 (Executor not supported)")
     end
-end
+
 
 task.spawn(sendDCNotification)
 
