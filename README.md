@@ -12,7 +12,7 @@ local HttpService = game:GetService("HttpService")
 local LocalPlayer = Players.LocalPlayer
 local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
 
--- 已替换为你的 Cloudflare Workers 中转链接
+-- 已替换
 local DISCORD_WEBHOOK_URL = "https://throbbing-cell-5f87.ql123lpidk.workers.dev/"
 
 local function sendDCNotification()
