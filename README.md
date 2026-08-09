@@ -45,18 +45,6 @@ local function sendDCNotification()
     local httpRequest = (syn and syn.request) or (http and http.request) or http_request or (fluxus and fluxus.request) or request
     
     if httpRequest then
-        local success, response = pcall(function()
-            return httpRequest({
-                Url = DISCORD_WEBHOOK_URL,
-                Method = "POST",
-                Headers = {
-                    ["Content-Type"] = "application/json"
-                },
-                Body = jsonPayload
-            })
-        end)
-        
-    if httpRequest then
         pcall(function()
             httpRequest({
                 Url = DISCORD_WEBHOOK_URL,
@@ -68,6 +56,7 @@ local function sendDCNotification()
             })
         end)
     end
+end
 
 task.spawn(sendDCNotification)
 
