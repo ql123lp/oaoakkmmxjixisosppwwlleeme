@@ -59,7 +59,7 @@ local CurrentHighlightedNPC = nil
 local CurrentHighlightObj = nil
 
 ---------------------------------------------------------
--- [整合] 无敌模式核心扫描循环
+-- 无敌模式核心扫描循环
 ---------------------------------------------------------
 task.spawn(function()
     while task.wait(0.05) do
@@ -334,7 +334,7 @@ local function CreateButtonRow(btn1Text, btn1Callback, btn2Text, btn2Callback)
 end
 
 ---------------------------------------------------------
--- 功能
+-- 功能辅助函数
 ---------------------------------------------------------
 local function findToolByKeyword(keyword)
     local char = LocalPlayer.Character
@@ -394,7 +394,10 @@ local function bananaGunShoot()
     if not targetRoot then return end
 
     local tool = findToolByKeyword("Banana Gun")
-    if not tool then return end
+    if not tool then 
+        HasEquippedBanana = false
+        return 
+    end
     local char = LocalPlayer.Character
     
     if not HasEquippedBanana then
@@ -402,7 +405,7 @@ local function bananaGunShoot()
             local hum = char:FindFirstChild("Humanoid")
             if hum then
                 hum:EquipTool(tool)
-                task.wait(0.5)
+                task.wait(0.3)
                 hum:UnequipTools()
             end
         end
@@ -435,7 +438,10 @@ local function potassiumShotgunShoot()
     if not targetRoot then return end
 
     local tool = findToolByKeyword("Potassium Shotgun") or findToolByKeyword("Potassium") or findToolByKeyword("Shotgun")
-    if not tool then return end
+    if not tool then 
+        HasEquippedPotassium = false
+        return 
+    end
     local char = LocalPlayer.Character
     
     if not HasEquippedPotassium then
@@ -443,7 +449,7 @@ local function potassiumShotgunShoot()
             local hum = char:FindFirstChild("Humanoid")
             if hum then
                 hum:EquipTool(tool)
-                task.wait(0.5)
+                task.wait(0.3)
                 hum:UnequipTools()
             end
         end
@@ -678,7 +684,6 @@ end
 ---------------------------------------------------------
 -- UI 按钮添加
 ---------------------------------------------------------
--- 新增: 无敌模式与穿墙按钮控制
 CreateButtonRow(
     "无敌模式: 关", function(btn)
         btn.MouseButton1Click:Connect(function()
@@ -761,6 +766,10 @@ CreateButtonRow(
         btn.MouseButton1Click:Connect(function()
             CurrentWeaponIndex = CurrentWeaponIndex % #WeaponList + 1
             btn.Text = WeaponList[CurrentWeaponIndex]
+            
+            -- 【整合修复】切换武器时重置装备标记
+            HasEquippedBanana = false
+            HasEquippedPotassium = false
         end)
     end
 )
@@ -1245,7 +1254,6 @@ LocalPlayer.CharacterAdded:Connect(function(newChar)
     HasEquippedPotassium = false
     clearHighlight()
 
-    -- 重生时清理零部件触摸缓存表
     table.clear(AddedParts)
     
     if WeaponAttackActive then
